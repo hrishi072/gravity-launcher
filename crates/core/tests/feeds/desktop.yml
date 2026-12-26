@@ -1,0 +1,7 @@
+version: 2.43.1
+files:
+  - url: https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.1-4643048328658944/linux-x64/Antigravity.AppImage
+    sha512: oKavZLlD9A4wOwhsPw6ZrpNwIzXVmesFN+8yRuv7VwBsMuizOShjiuy34OynjSrxPjueqwC5yFKpxwsAi4V7Dw==
+    size: 245853658
+path: Antigravity.AppImage
+sha512: oKavZLlD9A4wOwhsPw6ZrpNwIzXVmesFN+8yRuv7VwBsMuizOShjiuy34OynjSrxPjueqwC5yFKpxwsAi4V7Dw==

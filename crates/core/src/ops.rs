@@ -1,0 +1,133 @@
+//! What the CLI and the window call. Runs as the user, except when the whole
+//! program was started by root (the optional update timer does that).
+
+use crate::{
+    app::{App, Arch},
+    digest::Digest,
+    error::{Error, IoContext, Result},
+    feed, helper, net,
+    release::Release,
+    store::Store,
+};
+use std::{
+    ffi::OsStr,
+    fs::{self, File},
+    io::Read,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    sync::atomic::{AtomicBool, Ordering},
+};
+
+const HELPER: &str = "/usr/libexec/gravity-launcher/helper";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Progress {
+    Checking,
+    Downloading { done: u64, total: Option<u64> },
+    Installing,
+}
+
+pub fn latest(app: App) -> Result<Release> {
+    feed::latest(app, Arch::current()?)
+}
+
+/// Downloads and installs the newest release, whether or not the app is
+/// already installed.
+pub fn install(app: App, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> Result<Release> {
+    progress(Progress::Checking);
+    let release = latest(app)?;
+    // Fail before a long download, not after it.
+    if let Some(path) = Store::system().conflicts(app).into_iter().next() {
+        return Err(Error::Conflict(path));
+    }
+
+    let dir = cache_dir()?;
+    fs::create_dir_all(&dir).ctx(|| format!("could not create {}", dir.display()))?;
+    let package = dir.join(format!("{app}-{}", release.id));
+    // A finished download survives a declined password prompt.
+    if !matches(&package, &release.digest) {
+        let report = |done, total| progress(Progress::Downloading { done, total });
+        net::download(&release.url, &package, &release.digest, &report, cancel)?;
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return Err(Error::Cancelled);
+    }
+
+    progress(Progress::Installing);
+    if is_root() {
+        helper::install(&Store::system(), app, &package)?;
+    } else {
+        elevate(&["install".as_ref(), app.slug().as_ref(), package.as_os_str()])?;
+    }
+    let _ = fs::remove_file(&package);
+    Ok(release)
+}
+
+pub fn uninstall(app: App) -> Result<()> {
+    if is_root() {
+        return Store::system().uninstall(app);
+    }
+    elevate(&["uninstall".as_ref(), app.slug().as_ref()])
+}
+
+pub fn rollback(app: App) -> Result<()> {
+    if is_root() {
+        return Store::system().rollback(app).map(drop);
+    }
+    elevate(&["rollback".as_ref(), app.slug().as_ref()])
+}
+
+pub fn is_root() -> bool {
+    rustix::process::geteuid().is_root()
+}
+
+fn elevate(args: &[&OsStr]) -> Result<()> {
+    if !Path::new(HELPER).exists() {
+        return Err(Error::Helper(format!("{HELPER} is missing. Reinstall the gravity-launcher package")));
+    }
+    let output = Command::new("pkexec")
+        .arg(HELPER)
+        .args(args)
+        .stdin(Stdio::inherit())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .ctx(|| "could not start pkexec".into())?;
+    match output.status.code() {
+        Some(0) => Ok(()),
+        // 126: prompt dismissed. 127: not authorized, or no prompt available.
+        Some(126 | 127) => Err(Error::NotAuthorized),
+        _ => {
+            let message = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+            Err(Error::Helper(if message.is_empty() {
+                "the install helper stopped unexpectedly".into()
+            } else {
+                message
+            }))
+        }
+    }
+}
+
+fn cache_dir() -> Result<PathBuf> {
+    if is_root() {
+        return Ok("/var/cache/gravity-launcher".into());
+    }
+    let absolute = |name| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
+    absolute("XDG_CACHE_HOME")
+        .or_else(|| absolute("HOME").map(|h| h.join(".cache")))
+        .map(|p| p.join("gravity-launcher"))
+        .ok_or_else(|| Error::Helper("HOME is not set, so there is no place for the download".into()))
+}
+
+fn matches(path: &Path, digest: &Digest) -> bool {
+    let Ok(mut file) = File::open(path) else { return false };
+    let mut hasher = digest.hasher();
+    let mut buf = vec![0u8; 256 * 1024];
+    loop {
+        match file.read(&mut buf) {
+            Ok(0) => return hasher.finish() == *digest,
+            Ok(n) => hasher.update(&buf[..n]),
+            Err(_) => return false,
+        }
+    }
+}
