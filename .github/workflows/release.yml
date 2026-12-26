@@ -1,15 +1,45 @@
+# Runs when a version tag is pushed. Order: check the tag, run all CI checks,
+# sign, publish, update the website and repository, then install the result the
+# way a user would. docs/RELEASING.md explains how to start and undo a release.
 name: Release
 on:
   push:
     tags: ["v*"]
 permissions:
   contents: read
+concurrency:
+  group: release
 jobs:
+  verify:
+    name: Check the tag
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Versions agree
+        run: packaging/check-version.sh "${GITHUB_REF_NAME#v}"
+      - name: Tagged commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Tag and commit are signed
+        run: |
+          object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object | select(.type == "tag") | .sha')
+          test -n "$object" || { echo "not a signed tag; use packaging/release.sh"; exit 1; }
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object" --jq .verification.reason)" = valid
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.verification.reason)" = valid
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   ci:
+    needs: verify
     uses: ./.github/workflows/ci.yml
+
   publish:
+    name: Sign and publish
     needs: ci
     runs-on: ubuntu-24.04
+    # Holds the signing key. Only v* tags may use it.
+    environment: release
     permissions:
       contents: write
       id-token: write
@@ -20,21 +50,72 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Build image
+        run: docker build -t build -f packaging/Containerfile packaging
+      - name: Sign packages and repository
+        run: docker run --rm -e SIGNING_KEY -v "$PWD:/src" build packaging/sign-repo.sh dist
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       - name: Prepare files
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          test "v$version" = "$GITHUB_REF_NAME"
-          cd dist
-          # Fixed names keep the install command in the README valid.
-          mv gravity-launcher-"$version"-*.x86_64.rpm gravity-launcher-x86_64.rpm
-          mv gravity-launcher-"$version"-*.aarch64.rpm gravity-launcher-aarch64.rpm
-          mv gravity-launcher-"$version"-*.src.rpm gravity-launcher.src.rpm
-          sha256sum *.rpm > SHA256SUMS
-          awk -v v="$version" '/^## /{on = ($2 == v); next} on' ../CHANGELOG.md > ../notes.md
+          sudo chown -R "$USER" dist
+          version=${GITHUB_REF_NAME#v}
+          mkdir out
+          tar -C dist -czf out/zypper-repository.tar.gz .
+          cp dist/*.rpm site/gravity-launcher.asc out/
+          (cd out && sha256sum * > SHA256SUMS)
+          awk -v v="$version" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          cat >> notes.md <<'EOF'
+
+          Install it with zypper as described on the [website](https://hrishi072.github.io/gravity-launcher/#install). The packages are signed with key `597E 66A1 6D37 5A53 2BEC 5DB0 C381 2E49 DFEF 12C0`.
+          EOF
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/*.rpm
+          subject-path: out/*.rpm
       - name: Publish
-        run: gh release create "$GITHUB_REF_NAME" --title "Gravity Launcher $GITHUB_REF_NAME" --notes-file notes.md dist/*
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Gravity Launcher ${GITHUB_REF_NAME#v}" --notes-file notes.md out/*
         env:
           GH_TOKEN: ${{ github.token }}
+
+  website:
+    name: Update the zypper repository
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      # Started on main, because the website environment accepts only main.
+      - name: Deploy and wait
+        run: |
+          gh workflow run pages.yml --ref main
+          version=${GITHUB_REF_NAME#v}
+          for _ in $(seq 40); do
+            sleep 15
+            if curl -fsS "https://hrishi072.github.io/gravity-launcher/rpm/version?$RANDOM" | grep -qx "$version"; then exit 0; fi
+          done
+          echo "the website does not offer $version after 10 minutes" >&2
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  try:
+    name: Install as a user would
+    needs: website
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Install from the public repository
+        run: |
+          docker run --rm -e VERSION="${GITHUB_REF_NAME#v}" registry.opensuse.org/opensuse/tumbleweed:latest sh -euc '
+            zypper -n addrepo https://hrishi072.github.io/gravity-launcher/gravity-launcher.repo
+            zypper -n --gpg-auto-import-keys refresh gravity-launcher
+            zypper -n install --no-recommends gravity-launcher
+            gravity-launcher --version | grep -F "$VERSION"
+            gravity-launcher install cli
+            agy --version'

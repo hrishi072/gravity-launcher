@@ -5,6 +5,6 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh \
  && zypper --non-interactive install --no-recommends \
       cargo rust gcc git-core rpm-build gtk4-devel libadwaita-devel \
       desktop-file-utils appstream-glib polkit systemd-rpm-macros \
-      tar gzip which findutils \
+      tar gzip which findutils gpg2 createrepo_c \
  && zypper clean --all
 WORKDIR /src

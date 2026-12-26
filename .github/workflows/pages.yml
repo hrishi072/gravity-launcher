@@ -19,6 +19,17 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Add the zypper repository of the newest release
+        run: |
+          # The files were signed by the release job. The key is not used here.
+          if tag=$(gh release view --json tagName --jq .tagName 2>/dev/null); then
+            gh release download "$tag" --pattern zypper-repository.tar.gz --dir "$RUNNER_TEMP"
+            mkdir site/rpm
+            tar -C site/rpm -xzf "$RUNNER_TEMP/zypper-repository.tar.gz"
+            echo "${tag#v}" > site/rpm/version
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
