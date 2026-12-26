@@ -45,7 +45,7 @@ p { margin: 0 0 1rem; max-width: 62ch; }
 .hero img { width: 100%; height: auto; display: block; border-radius: .9rem; box-shadow: 0 1.2rem 3rem rgb(8 13 26 / .28); }
 section { border-top: 1px solid var(--line); padding: 3.5rem 0; }
 .code { position: relative; margin: 0 0 1rem; }
-pre { margin: 0; background: var(--code-bg); color: var(--code-fg); padding: 1rem 5.5rem 1rem 1.1rem; border-radius: .7rem; overflow-x: auto; font: .92rem/1.65 "Adwaita Mono", "JetBrains Mono", ui-monospace, monospace; }
+pre { margin: 0; background: var(--code-bg); color: var(--code-fg); padding: 1rem 5.5rem 1rem 1.1rem; border-radius: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .92rem/1.65 "Adwaita Mono", "JetBrains Mono", ui-monospace, monospace; }
 code { font-family: "Adwaita Mono", "JetBrains Mono", ui-monospace, monospace; font-size: .92em; }
 .copy { position: absolute; top: .55rem; right: .55rem; font: inherit; font-size: .85rem; padding: .3rem .7rem; border-radius: .45rem; border: 1px solid #4a587d; background: #22305a; color: #f4f1de; cursor: pointer; }
 .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem 2rem; margin: 0; padding: 0; list-style: none; }
@@ -64,6 +64,9 @@ footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--m
 @media (max-width: 52rem) {
   .hero, .apps { grid-template-columns: 1fr; }
   .hero { padding-top: 1.5rem; gap: 2rem; }
+  td, td:first-child { display: block; padding: 0; border: 0; white-space: normal; }
+  td:first-child { padding-top: .7rem; }
+  tr { display: block; padding-bottom: .7rem; border-bottom: 1px solid var(--line); }
 }
 </style>
 </head>
