@@ -1,7 +1,7 @@
 %global app_id io.github.hrishi072.GravityLauncher
 
 Name:           gravity-launcher
-Version:        0.1.0
+Version:        0.1.1
 Release:        1
 Summary:        Install and update Google Antigravity apps
 License:        GPL-3.0-or-later

@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "gravity-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "gravity-core",
@@ -739,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "gravity-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "backhand",
  "data-encoding",
@@ -756,7 +756,7 @@ dependencies = [
 
 [[package]]
 name = "gravity-gui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-channel",
  "gravity-core",
