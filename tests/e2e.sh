@@ -15,6 +15,18 @@ gl() { as_user gravity-launcher "$@"; }
 fails_with() { local text=$1; shift; local out; out=$("$@" 2>&1) && return 1; echo "$out"; grep -qi -- "$text" <<<"$out"; }
 prints() { local text=$1; shift; local out; out=$("$@" 2>&1); echo "$out"; grep -q -- "$text" <<<"$out"; }
 
+# Asks the kernel, not the command line: a sandboxed Chromium child runs under a
+# seccomp filter. The container itself must run without one (--privileged).
+sandboxed() {
+    local app=$1 pid filtered=0
+    pgrep -u tester -af -- ' --no-sandbox' && return 1
+    for pid in $(pgrep -u tester -f "/$app/"); do
+        grep -q '^Seccomp:[[:space:]]*2' "/proc/$pid/status" && filtered=$((filtered + 1))
+    done
+    echo "$filtered filtered processes"
+    [ "$filtered" -gt 0 ]
+}
+
 id tester >/dev/null 2>&1 || useradd -m -g users tester
 mkdir -p /home/tester/.cache/gravity-launcher /run/dbus
 cp /seed/* /home/tester/.cache/gravity-launcher/ 2>/dev/null
@@ -72,8 +84,8 @@ if command -v Xvfb >/dev/null; then
     for app in antigravity antigravity-ide; do
         as_user env DISPLAY=:77 "$app" --disable-gpu --verbose >"/tmp/$app.log" 2>&1 &
         sleep 12
-        check "$app stays open with a sandboxed renderer" sh -c "pgrep -u tester -f '^$base/$app/.*--type=renderer' && ! pgrep -u tester -af 'no-sandbox'"
-        pkill -u tester -f "^$base/$app/" ; sleep 2
+        check "$app stays open, sandbox on" sandboxed "$app"
+        pkill -u tester; sleep 2
     done
 fi
 
