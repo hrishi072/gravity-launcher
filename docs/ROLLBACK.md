@@ -4,7 +4,7 @@
 `gravity-launcher rollback APP`, or "Switch to" in the window. Automatic updates skip the app until it is updated by hand. Check with `gravity-launcher status`.
 
 ## Gravity Launcher itself
-Install the RPM of an earlier release with `sudo zypper install --oldpackage --allow-unsigned-rpm FILE`. Installed apps are not affected, because the folder layout is the state.
+Download the RPM of an earlier release and run `sudo zypper install --oldpackage FILE`. To stay on it, add `sudo zypper addlock gravity-launcher`. Installed apps are not affected, because the folder layout is the state.
 
 ## A change in this repository
 1. `git revert COMMIT`. Do not rewrite `main`.

@@ -96,8 +96,9 @@ footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--m
 <section id="install"><div class="wrap">
   <h2>Install</h2>
   <p>Run this in a terminal on openSUSE Tumbleweed. Then open Gravity Launcher from the app menu.</p>
-  <div class="code"><pre tabindex="0"><code>sudo zypper install --allow-unsigned-rpm https://github.com/hrishi072/gravity-launcher/releases/latest/download/gravity-launcher-x86_64.rpm</code></pre><button class="copy" type="button">Copy</button></div>
-  <p>On an ARM computer, replace <code>x86_64</code> with <code>aarch64</code>. The package has no GPG signature, so zypper needs that option. The <a href="https://github.com/hrishi072/gravity-launcher#install">readme</a> shows how to verify the file.</p>
+  <div class="code"><pre tabindex="0"><code>sudo zypper addrepo https://hrishi072.github.io/gravity-launcher/gravity-launcher.repo
+sudo zypper install gravity-launcher</code></pre><button class="copy" type="button">Copy</button></div>
+  <p>zypper asks once whether to trust the signing key. Accept it if the fingerprint is <code>597E 66A1 6D37 5A53 2BEC 5DB0 C381 2E49 DFEF 12C0</code>. It works on x86_64 and ARM, and <code>zypper dup</code> keeps Gravity Launcher up to date.</p>
 </div></section>
 
 <section><div class="wrap">

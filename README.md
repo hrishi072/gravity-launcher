@@ -22,12 +22,17 @@ Google's RPM repository for Antigravity stopped at version 1.23.2 and never had 
 ## Install
 
 ```sh
-sudo zypper install --allow-unsigned-rpm https://github.com/hrishi072/gravity-launcher/releases/latest/download/gravity-launcher-x86_64.rpm
+sudo zypper addrepo https://hrishi072.github.io/gravity-launcher/gravity-launcher.repo
+sudo zypper install gravity-launcher
 ```
 
-On ARM, replace `x86_64` with `aarch64`. Run the same command again to update Gravity Launcher itself.
+The same commands work on x86_64 and ARM. zypper asks once whether to trust the signing key. Accept it if the fingerprint is:
 
-The RPM is not signed with a GPG key, which is why the command needs `--allow-unsigned-rpm`. To check where a downloaded file came from first, run `gh attestation verify gravity-launcher-x86_64.rpm --repo hrishi072/gravity-launcher`.
+```text
+597E 66A1 6D37 5A53 2BEC  5DB0 C381 2E49 DFEF 12C0
+```
+
+`sudo zypper dup` then also updates Gravity Launcher itself. The RPM files are on the [releases page](https://github.com/hrishi072/gravity-launcher/releases) too. To check that one was built by this repository, run `gh attestation verify FILE --repo hrishi072/gravity-launcher`.
 
 ## Use
 

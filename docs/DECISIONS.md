@@ -83,3 +83,21 @@ Chosen:    3
 Why:       Forks of a tool that runs as root should stay open to inspection.
 Trade-off: Closed products cannot embed the code.
 Revisit if: the core library becomes useful on its own.
+
+## D-010: Signed packages in our own zypper repository
+Date: 2026-12-26   Model: Claude Opus 5.6 (signing requested by the maintainer)
+Context:   Users needed `--allow-unsigned-rpm` and had to repeat a long command to update Gravity Launcher.
+Options:   1) signed RPM on the releases page only  2) zypper repository on GitHub Pages  3) openSUSE Build Service
+Chosen:    2
+Why:       zypper checks every package and updates it with the system. Pages is already in use, so there is no new account or server.
+Trade-off: The signing key is a GitHub secret. The repository offers only the newest version; older ones stay on the releases page.
+Revisit if: the package is accepted into openSUSE, or the key can move to hardware.
+
+## D-011: Releases start with a signed tag
+Date: 2026-12-26   Model: Claude Opus 5.6 (verified commits requested by the maintainer)
+Context:   Anything published runs as root on other machines.
+Options:   1) release by hand  2) release every push to main  3) release when a signed `v*` tag is pushed
+Chosen:    3
+Why:       One deliberate action by the maintainer starts it. The pipeline refuses unsigned tags and commits, mismatched versions and commits outside `main`.
+Trade-off: Contributors need commit signing.
+Revisit if: a second maintainer joins and releases need an approval.

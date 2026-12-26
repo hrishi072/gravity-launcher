@@ -12,4 +12,4 @@ First release.
 - Switch back to the earlier version of an app.
 - Optional daily update timer.
 - `gravity-launcher doctor` to find common problems.
-- RPM packages for openSUSE Tumbleweed on x86_64 and aarch64.
+- Signed RPM packages and a zypper repository for openSUSE Tumbleweed on x86_64 and aarch64.

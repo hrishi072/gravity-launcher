@@ -18,4 +18,4 @@
 
 **Where it fails and how we notice.** Google changes a feed. A daily CI job reads the live feeds and fails.
 
-**What I would change with more time.** Sign the RPM and host a zypper repository for the launcher itself, support proxies in the helper, and add a per-user install mode.
+**What I would change with more time.** Keep the package signing key on a hardware token, support proxies in the helper, and add a per-user install mode.
