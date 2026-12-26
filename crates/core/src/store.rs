@@ -92,13 +92,13 @@ impl Store {
             .collect()
     }
 
-    /// Takes the lock and clears leftovers of an interrupted run. The lock is
-    /// released when the returned file is dropped, including on a crash.
-    fn begin(&self) -> Result<File> {
+    /// Takes the lock and clears leftovers of an interrupted run.
+    fn begin(&self) -> Result<Lock> {
         fs::create_dir_all(&self.opt).ctx(|| format!("could not create {}", self.opt.display()))?;
         set_mode(&self.opt, 0o755)?;
         let lock = File::create(self.opt.join(".lock")).ctx(|| "could not create the lock file".into())?;
         lock.try_lock().map_err(|_| Error::Busy)?;
+        let lock = Lock(lock);
         remove_dir(&self.staging())?;
         Ok(lock)
     }
@@ -301,6 +301,18 @@ impl Store {
         File::open(path)
             .and_then(|f| f.take(4096).read_to_end(&mut head))
             .is_ok_and(|_| String::from_utf8_lossy(&head).contains(MARKER))
+    }
+}
+
+/// Held while the store changes. The kernel also releases it if we crash.
+struct Lock(File);
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        // WHY not just close the file: a child process that is being started at
+        // this moment has a copy of it, and the lock lives until the last copy
+        // is closed. Unlocking releases it for every copy. See BUG-001.
+        let _ = self.0.unlock();
     }
 }
 

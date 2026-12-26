@@ -106,5 +106,7 @@ pub fn download(
     if result.is_err() {
         let _ = fs::remove_file(&part);
     }
+    // Closing is not enough while a child process is being started; BUG-001.
+    let _ = file.unlock();
     result
 }
