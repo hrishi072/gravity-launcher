@@ -37,9 +37,11 @@ polkit.addRule(function(action, subject) {
 EOF
 sleep 2
 
-echo junk > /home/tester/junk; ln -s /etc/shadow /home/tester/link
-check "tampered package is refused" fails_with "checksum mismatch" as_user pkexec /usr/libexec/gravity-launcher/helper install cli /home/tester/junk
-check "link to a private file is refused" fails_with "could not open" as_user pkexec /usr/libexec/gravity-launcher/helper install cli /home/tester/link
+helper() { as_user pkexec /usr/libexec/gravity-launcher/helper "$@"; }
+echo junk > /home/tester/junk
+check "tampered package is refused" fails_with "checksum mismatch" helper install cli < /home/tester/junk
+check "a pipe is refused" fails_with "not a regular file" helper install cli < <(cat /home/tester/junk)
+check "unknown app name is refused" fails_with "unknown app" helper install ../../etc < /home/tester/junk
 
 check "install all three" gl install desktop ide cli
 check "agy runs" as_user agy --version

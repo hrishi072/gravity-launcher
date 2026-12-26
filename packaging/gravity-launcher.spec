@@ -15,13 +15,14 @@ BuildRequires:  pkgconfig(libadwaita-1) >= 1.5
 BuildRequires:  systemd-rpm-macros
 Requires:       /usr/bin/pkexec
 Requires:       hicolor-icon-theme
-# Needed by the apps this program installs, not by the program itself.
-Recommends:     desktop-file-utils
-Recommends:     libasound2
-Recommends:     libgbm1
-Recommends:     libgtk-3-0
-Recommends:     mozilla-nss
-Recommends:     xdg-utils
+# Needed by the apps this program installs, not by the program itself. Required
+# and not recommended, because without them those apps do not start at all.
+Requires:       desktop-file-utils
+Requires:       libasound2
+Requires:       libgbm1
+Requires:       libgtk-3-0
+Requires:       mozilla-nss
+Requires:       xdg-utils
 ExclusiveArch:  x86_64 aarch64
 
 %description

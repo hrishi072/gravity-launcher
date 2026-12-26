@@ -1,7 +1,8 @@
 //! Entry point of the privileged helper.
 //!
 //! Its whole interface is an action, one of three app names, and for installs
-//! a file. It looks up the expected checksum itself, so a caller cannot make
+//! the package on standard input. Taking an open file instead of a path means
+//! root never opens anything on the caller's behalf. It looks up the expected checksum itself, so a caller cannot make
 //! root install anything Google did not publish.
 
 use crate::{
@@ -10,8 +11,7 @@ use crate::{
     feed,
     store::Store,
 };
-use rustix::fs::OFlags;
-use std::{fs::File, os::unix::fs::OpenOptionsExt, path::Path};
+use std::{fs::File, os::fd::AsFd};
 
 pub fn run(args: &[String]) -> Result<()> {
     if !rustix::process::geteuid().is_root() {
@@ -20,24 +20,22 @@ pub fn run(args: &[String]) -> Result<()> {
     let parse = |s: &str| s.parse::<App>().map_err(Error::Helper);
     let store = Store::system();
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        ["install", app, file] => install(&store, parse(app)?, Path::new(file)),
+        ["install", app] => {
+            let app = parse(app)?;
+            let input = std::io::stdin().as_fd().try_clone_to_owned().ctx(|| "could not read the package".into())?;
+            install(&store, app, File::from(input))
+        }
         ["uninstall", app] => store.uninstall(parse(app)?),
         ["rollback", app] => store.rollback(parse(app)?).map(drop),
-        _ => Err(Error::Helper("usage: helper install APP FILE | uninstall APP | rollback APP".into())),
+        _ => Err(Error::Helper("usage: helper install APP < FILE | uninstall APP | rollback APP".into())),
     }
 }
 
-pub fn install(store: &Store, app: App, file: &Path) -> Result<()> {
-    let release = feed::latest(app, Arch::current()?)?;
-    // NOFOLLOW and NONBLOCK: the path belongs to the user, who could make it a
-    // link to a private file or a pipe that never ends.
-    let mut package = File::options()
-        .read(true)
-        .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32)
-        .open(file)
-        .ctx(|| "could not open the downloaded package".into())?;
+pub fn install(store: &Store, app: App, mut package: File) -> Result<()> {
+    // A pipe could block forever.
     if !package.metadata().is_ok_and(|m| m.is_file()) {
         return Err(Error::Helper("the package is not a regular file".into()));
     }
+    let release = feed::latest(app, Arch::current()?)?;
     store.install(&release, &mut package)
 }

@@ -19,10 +19,11 @@ use crate::{
     net::MAX_PACKAGE_BYTES,
     release::{Release, ReleaseId},
 };
+use rustix::fs::{CWD, RenameFlags, renameat_with, syncfs};
 use std::{
     fs::{self, File, Permissions},
     io::{self, Read, Write},
-    os::unix::fs::{PermissionsExt, symlink},
+    os::unix::fs::{OpenOptionsExt, PermissionsExt, symlink},
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -96,7 +97,15 @@ impl Store {
     fn begin(&self) -> Result<Lock> {
         fs::create_dir_all(&self.opt).ctx(|| format!("could not create {}", self.opt.display()))?;
         set_mode(&self.opt, 0o755)?;
-        let lock = File::create(self.opt.join(".lock")).ctx(|| "could not create the lock file".into())?;
+        // Only root may open it. A lock needs no more than read access, so a
+        // readable file would let any user block installs.
+        let lock = File::options()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .mode(0o600)
+            .open(self.opt.join(".lock"))
+            .ctx(|| "could not create the lock file".into())?;
         lock.try_lock().map_err(|_| Error::Busy)?;
         let lock = Lock(lock);
         remove_dir(&self.staging())?;
@@ -114,6 +123,11 @@ impl Store {
         let _lock = self.begin()?;
         let app = release.app;
         self.check_conflicts(app)?;
+        // Checked here, not only when an update is offered, so an old answer
+        // from the feed cannot bring back a version with known holes.
+        if self.installed(app).is_some_and(|i| release.id.version < i.id.version) {
+            return Err(Error::Downgrade(release.id.version_string()));
+        }
 
         let staging = self.staging();
         fs::create_dir(&staging).ctx(|| format!("could not create {}", staging.display()))?;
@@ -154,16 +168,22 @@ impl Store {
         archive::unpack(&mut copy, release.format, &tree)?;
         find_executable(app, &tree)?;
 
-        let before = self.installed(app).map(|i| i.id);
+        // The version to keep for a rollback: the active one, or on a
+        // reinstall the one that was already kept.
+        let keep = self.installed(app).and_then(|i| if i.id == release.id { i.other } else { Some(i.id) });
         let dir = self.app_dir(app);
         fs::create_dir_all(&dir).ctx(|| format!("could not create {}", dir.display()))?;
         set_mode(&dir, 0o755)?;
         let target = dir.join(release.id.to_string());
-        if target.exists() {
-            // Reinstall: move the old copy aside so a failure cannot leave a mix.
-            fs::rename(&target, staging.join("replaced")).ctx(|| "could not replace the installed version".into())?;
-        }
-        fs::rename(&tree, &target).ctx(|| "could not move the new version into place".into())?;
+        // The files must be on disk before anything points to them, or a power
+        // cut could leave `current` on a folder of empty files.
+        File::open(&tree).and_then(|f| Ok(syncfs(f)?)).ctx(|| "could not write to disk".into())?;
+        // On a reinstall the two copies trade places in one step, so there is
+        // no moment without a complete one. The old copy goes with `staging`.
+        let flags = if target.exists() { RenameFlags::EXCHANGE } else { RenameFlags::NOREPLACE };
+        renameat_with(CWD, &tree, CWD, &target, flags)
+            .map_err(io::Error::from)
+            .ctx(|| "could not move the new version into place".into())?;
         // Label files for systems where SELinux is enforcing. Harmless elsewhere.
         run_quietly("/usr/sbin/restorecon", &["-RF".as_ref(), target.as_os_str()]);
 
@@ -171,7 +191,7 @@ impl Store {
         self.set_held(app, false)?;
 
         for old in self.versions(app) {
-            if old != release.id && Some(old) != before {
+            if old != release.id && Some(old) != keep {
                 remove_dir(&dir.join(old.to_string()))?;
             }
         }
@@ -218,8 +238,22 @@ impl Store {
         }
     }
 
-    /// Points `current` at `id`, then refreshes the command, menu entry and icon.
+    /// Makes `id` the active version. If that fails halfway, the version that
+    /// was active before is restored, so an error means nothing changed.
     fn activate(&self, app: App, id: ReleaseId) -> Result<()> {
+        let before = self.installed(app).map(|i| i.id);
+        let result = self.switch(app, id);
+        if result.is_err() {
+            match before {
+                Some(before) => drop(self.switch(app, before)),
+                None => drop(fs::remove_file(self.app_dir(app).join("current"))),
+            }
+        }
+        result
+    }
+
+    /// Points `current` at `id`, then refreshes the command, menu entry and icon.
+    fn switch(&self, app: App, id: ReleaseId) -> Result<()> {
         let dir = self.app_dir(app);
         let version_dir = dir.join(id.to_string());
         let executable = find_executable(app, &version_dir)?;

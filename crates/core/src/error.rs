@@ -18,6 +18,10 @@ pub enum Error {
     NotInstalled(&'static str),
     #[error("there is no earlier version of {0} to go back to")]
     NoPrevious(&'static str),
+    #[error(
+        "Google's feed offers {0}, which is older than the installed version. Nothing was changed. To go back on purpose, remove the app and install it again"
+    )]
+    Downgrade(String),
     #[error("another install or update is running. Wait for it to finish, then try again")]
     Busy,
     #[error("administrator permission was not granted. Nothing was changed")]

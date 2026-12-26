@@ -10,7 +10,6 @@ use crate::{
     store::Store,
 };
 use std::{
-    ffi::OsStr,
     fs::{self, File},
     io::Read,
     path::{Path, PathBuf},
@@ -56,10 +55,11 @@ pub fn install(app: App, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> Re
     }
 
     progress(Progress::Installing);
+    let file = File::open(&package).ctx(|| "could not open the download".into())?;
     if is_root() {
-        helper::install(&Store::system(), app, &package)?;
+        helper::install(&Store::system(), app, file)?;
     } else {
-        elevate(&["install".as_ref(), app.slug().as_ref(), package.as_os_str()])?;
+        elevate("install", app, file.into())?;
     }
     let _ = fs::remove_file(&package);
     Ok(release)
@@ -69,14 +69,14 @@ pub fn uninstall(app: App) -> Result<()> {
     if is_root() {
         return Store::system().uninstall(app);
     }
-    elevate(&["uninstall".as_ref(), app.slug().as_ref()])
+    elevate("uninstall", app, Stdio::null())
 }
 
 pub fn rollback(app: App) -> Result<()> {
     if is_root() {
         return Store::system().rollback(app).map(drop);
     }
-    elevate(&["rollback".as_ref(), app.slug().as_ref()])
+    elevate("rollback", app, Stdio::null())
 }
 
 pub fn is_root() -> bool {
@@ -91,27 +91,30 @@ fn require_helper() -> Result<()> {
     Err(Error::Helper(format!("{HELPER} is missing. Reinstall the gravity-launcher package")))
 }
 
-/// Drops finished downloads of releases that were never installed. Partial
-/// files are left to their owner, which may be another running process.
+/// Drops downloads of releases that were never installed, except a partial
+/// file that another running process is still writing.
 fn remove_old_downloads(dir: &Path, app: App) {
     let is_old = |name: &str| {
         name.strip_prefix(app.slug())
             .and_then(|n| n.strip_prefix('-'))
-            .is_some_and(|id| id.parse::<ReleaseId>().is_ok())
+            .is_some_and(|id| id.trim_end_matches(".part").parse::<ReleaseId>().is_ok())
     };
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
         if entry.file_name().to_str().is_some_and(is_old) {
-            let _ = fs::remove_file(entry.path());
+            let path = entry.path();
+            if File::open(&path).is_ok_and(|f| f.try_lock().is_ok()) {
+                let _ = fs::remove_file(path);
+            }
         }
     }
 }
 
-fn elevate(args: &[&OsStr]) -> Result<()> {
+fn elevate(action: &str, app: App, input: Stdio) -> Result<()> {
     require_helper()?;
     let output = Command::new("pkexec")
         .arg(HELPER)
-        .args(args)
-        .stdin(Stdio::inherit())
+        .args([action, app.slug()])
+        .stdin(input)
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .output()

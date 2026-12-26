@@ -2,8 +2,8 @@
 //!
 //! The content has already matched Google's checksum, but it is still handled
 //! as hostile: files are created with O_EXCL inside a fresh folder, symlinks
-//! are written last so nothing can be written through one, and setuid bits,
-//! device nodes and escaping paths are never reproduced.
+//! are written last and never below another symlink, and setuid bits, device
+//! nodes and escaping paths are never reproduced.
 
 use crate::{
     error::{Error, IoContext, Result},
@@ -11,6 +11,7 @@ use crate::{
 };
 use backhand::{FilesystemReader, InnerNode};
 use std::{
+    collections::HashSet,
     fs::{self, File, Permissions},
     io::{self, BufReader, Read, Seek, SeekFrom},
     os::unix::fs::{OpenOptionsExt, PermissionsExt, symlink},
@@ -159,22 +160,31 @@ impl<'a> Tree<'a> {
 
     fn link(&mut self, path: &Path, target: &Path) -> Result<()> {
         self.count()?;
-        // Walk the target from the link's folder; it may never climb above root.
+        // `..` is allowed only at the start and only up to the root. After a
+        // name it could follow another link and climb from there, which cannot
+        // be judged from the text. `finish` guarantees that the folder holding
+        // the link is a real one, so counting its depth is exact.
         let mut depth = path.components().count().saturating_sub(1);
+        let mut descending = false;
         for c in target.components() {
-            depth = match c {
-                Component::Normal(_) => depth + 1,
-                Component::CurDir => depth,
-                Component::ParentDir if depth > 0 => depth - 1,
-                _ => return Err(broken(format!("link {} points outside the package", path.display()))),
-            };
+            match c {
+                Component::Normal(_) => descending = true,
+                Component::CurDir => {}
+                Component::ParentDir if depth > 0 && !descending => depth -= 1,
+                _ => return Err(broken(format!("link {} may point outside the package", path.display()))),
+            }
         }
         self.links.push((path.to_owned(), target.to_owned()));
         Ok(())
     }
 
     fn finish(mut self) -> Result<()> {
-        for (path, target) in std::mem::take(&mut self.links) {
+        let links = std::mem::take(&mut self.links);
+        let names: HashSet<PathBuf> = links.iter().map(|(path, _)| path.clone()).collect();
+        for (path, target) in links {
+            if path.ancestors().skip(1).any(|folder| names.contains(folder)) {
+                return Err(broken(format!("{} is placed below a link", path.display())));
+            }
             if let Some(parent) = path.parent() {
                 self.dir(parent)?;
             }

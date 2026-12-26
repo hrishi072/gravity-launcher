@@ -149,7 +149,7 @@ fn a_changed_package_is_refused_and_the_old_version_keeps_working() {
 #[test]
 fn hostile_archives_cannot_write_outside_their_folder() {
     type Build = fn(&mut tar::Builder<Vec<u8>>);
-    let cases: [(&str, Build); 5] = [
+    let cases: [(&str, Build); 7] = [
         ("parent path", |t| entry(t, "../../../../escaped", 0o644, "x")),
         ("absolute path", |t| entry(t, "/tmp/gravity-launcher-escaped", 0o644, "x")),
         ("absolute link", |t| link(t, "l", "/etc/passwd")),
@@ -157,6 +157,14 @@ fn hostile_archives_cannot_write_outside_their_folder() {
         ("write through link", |t| {
             link(t, "d", "sub");
             entry(t, "d/file", 0o644, "x");
+        }),
+        ("climb hidden behind another link", |t| {
+            link(t, "a/b/c/s", "../../..");
+            link(t, "out", "a/b/c/s/../../etc");
+        }),
+        ("link placed through a link", |t| {
+            link(t, "d", "a/b");
+            link(t, "d/job", "x");
         }),
     ];
     for (name, build) in cases {
@@ -217,4 +225,35 @@ fn only_one_install_runs_at_a_time() {
     let lock = File::create(f.path("opt/gravity-launcher/.lock")).unwrap();
     lock.lock().unwrap();
     assert!(matches!(f.install(App::Cli, "1.0.0-1", cli_tar("one")), Err(Error::Busy)));
+}
+
+#[test]
+fn a_reinstall_keeps_the_version_to_go_back_to() {
+    let f = Fixture::new();
+    f.install(App::Cli, "1.0.0-1", cli_tar("one")).unwrap();
+    f.install(App::Cli, "1.1.0-2", cli_tar("two")).unwrap();
+    f.install(App::Cli, "1.1.0-2", cli_tar("two again")).unwrap();
+    f.store.rollback(App::Cli).unwrap();
+    assert_eq!(run(&f.path("usr/local/bin/agy")), "one hi\n");
+}
+
+#[test]
+fn an_older_release_is_refused() {
+    let f = Fixture::new();
+    f.install(App::Cli, "1.1.0-2", cli_tar("new")).unwrap();
+    assert!(matches!(f.install(App::Cli, "1.0.0-1", cli_tar("old")), Err(Error::Downgrade(_))));
+    assert_eq!(run(&f.path("usr/local/bin/agy")), "new hi\n");
+}
+
+#[test]
+fn a_failure_while_switching_restores_the_earlier_version() {
+    let f = Fixture::new();
+    f.install(App::Ide, "1.0.0-1", ide_tar().into_inner().unwrap()).unwrap();
+    // A file where the menu folder should be makes the last steps fail.
+    let menu = f.path("usr/local/share/applications");
+    fs::remove_dir_all(&menu).unwrap();
+    fs::write(&menu, "").unwrap();
+    assert!(f.install(App::Ide, "2.0.0-2", ide_tar().into_inner().unwrap()).is_err());
+    assert_eq!(f.installed_id(App::Ide).as_deref(), Some("1.0.0-1"));
+    assert_eq!(run(&f.path("usr/local/bin/antigravity-ide")), "ide\n");
 }
