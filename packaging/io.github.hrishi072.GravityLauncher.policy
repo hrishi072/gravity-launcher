@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Gravity Launcher</vendor>
+  <vendor_url>https://github.com/hrishi072/gravity-launcher</vendor_url>
+  <action id="io.github.hrishi072.GravityLauncher.manage">
+    <description>Install, update or remove Antigravity apps</description>
+    <message>Authentication is required to install, update or remove Antigravity apps</message>
+    <icon_name>io.github.hrishi072.GravityLauncher</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <!-- "keep" remembers the password for a few minutes, so Update All asks once. -->
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/gravity-launcher/helper</annotate>
+  </action>
+</policyconfig>

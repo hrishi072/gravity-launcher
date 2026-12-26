@@ -97,7 +97,9 @@ fn each(apps: &[App], action: impl Fn(App) -> Result<()>) -> bool {
     let mut ok = true;
     for &app in apps {
         if let Err(e) = action(app) {
-            eprintln!("{}: {e}", app.name());
+            let message = e.to_string();
+            let prefix = if message.starts_with(app.name()) { String::new() } else { format!("{}: ", app.name()) };
+            eprintln!("{prefix}{message}");
             ok = false;
         }
     }

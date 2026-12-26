@@ -5,6 +5,8 @@
 //! executes must not trust anything the user process hands over; see
 //! docs/THREAT.md.
 
+#![cfg_attr(test, allow(clippy::unwrap_used))]
+
 pub mod app;
 pub mod archive;
 pub mod digest;

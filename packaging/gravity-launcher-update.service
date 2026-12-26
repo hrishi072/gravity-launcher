@@ -1,0 +1,26 @@
+[Unit]
+Description=Update installed Antigravity apps
+Documentation=https://github.com/hrishi072/gravity-launcher
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/gravity-launcher update --unattended
+Nice=10
+IOSchedulingClass=idle
+CacheDirectory=gravity-launcher
+# The updater only ever needs these folders and the network.
+ProtectSystem=strict
+ReadWritePaths=/opt /usr/local
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryDenyWriteExecute=yes
+LockPersonality=yes

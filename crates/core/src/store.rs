@@ -233,7 +233,7 @@ impl Store {
             // work in a root-owned folder, so it is told not to try.
             App::Cli => write_file(
                 &command,
-                &format!(
+                format!(
                     "#!/bin/sh\n# {MARKER}\nexport AGY_CLI_DISABLE_AUTO_UPDATE=true\nexec '{}' \"$@\"\n",
                     program.display()
                 ),

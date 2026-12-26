@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.hrishi072.GravityLauncher</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Gravity Launcher</name>
+  <summary>Install and update Google Antigravity apps</summary>
+  <description>
+    <p>Gravity Launcher installs Antigravity, Antigravity IDE and Antigravity CLI on Linux distributions without an official package. It downloads each app from Google, checks it against the checksum Google publishes, and keeps the earlier version so you can switch back.</p>
+    <p>This is an independent project. It is not affiliated with or endorsed by Google.</p>
+  </description>
+  <developer id="io.github.hrishi072"><name>Hrishikesh Parundekar</name></developer>
+  <launchable type="desktop-id">io.github.hrishi072.GravityLauncher.desktop</launchable>
+  <url type="homepage">https://hrishi072.github.io/gravity-launcher/</url>
+  <url type="bugtracker">https://github.com/hrishi072/gravity-launcher/issues</url>
+  <url type="vcs-browser">https://github.com/hrishi072/gravity-launcher</url>
+  <screenshots>
+    <screenshot type="default"><image>https://hrishi072.github.io/gravity-launcher/window-light.png</image><caption>The three apps with their versions</caption></screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1.0" date="2026-12-26"/></releases>
+</component>

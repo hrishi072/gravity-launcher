@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Gravity Launcher
+GenericName=App Manager
+Comment=Install and update Google Antigravity apps
+Exec=gravity-launcher-gui
+Icon=io.github.hrishi072.GravityLauncher
+Terminal=false
+StartupNotify=true
+Categories=Development;
+Keywords=antigravity;ide;agent;update;install;

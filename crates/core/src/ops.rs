@@ -6,7 +6,7 @@ use crate::{
     digest::Digest,
     error::{Error, IoContext, Result},
     feed, helper, net,
-    release::Release,
+    release::{Release, ReleaseId},
     store::Store,
 };
 use std::{
@@ -35,6 +35,7 @@ pub fn latest(app: App) -> Result<Release> {
 /// already installed.
 pub fn install(app: App, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> Result<Release> {
     progress(Progress::Checking);
+    require_helper()?;
     let release = latest(app)?;
     // Fail before a long download, not after it.
     if let Some(path) = Store::system().conflicts(app).into_iter().next() {
@@ -46,6 +47,7 @@ pub fn install(app: App, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> Re
     let package = dir.join(format!("{app}-{}", release.id));
     // A finished download survives a declined password prompt.
     if !matches(&package, &release.digest) {
+        remove_old_downloads(&dir, app);
         let report = |done, total| progress(Progress::Downloading { done, total });
         net::download(&release.url, &package, &release.digest, &report, cancel)?;
     }
@@ -81,10 +83,31 @@ pub fn is_root() -> bool {
     rustix::process::geteuid().is_root()
 }
 
-fn elevate(args: &[&OsStr]) -> Result<()> {
-    if !Path::new(HELPER).exists() {
-        return Err(Error::Helper(format!("{HELPER} is missing. Reinstall the gravity-launcher package")));
+/// Checked up front, so a broken setup is reported before a long download.
+fn require_helper() -> Result<()> {
+    if is_root() || Path::new(HELPER).exists() {
+        return Ok(());
     }
+    Err(Error::Helper(format!("{HELPER} is missing. Reinstall the gravity-launcher package")))
+}
+
+/// Drops finished downloads of releases that were never installed. Partial
+/// files are left to their owner, which may be another running process.
+fn remove_old_downloads(dir: &Path, app: App) {
+    let is_old = |name: &str| {
+        name.strip_prefix(app.slug())
+            .and_then(|n| n.strip_prefix('-'))
+            .is_some_and(|id| id.parse::<ReleaseId>().is_ok())
+    };
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        if entry.file_name().to_str().is_some_and(is_old) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+fn elevate(args: &[&OsStr]) -> Result<()> {
+    require_helper()?;
     let output = Command::new("pkexec")
         .arg(HELPER)
         .args(args)

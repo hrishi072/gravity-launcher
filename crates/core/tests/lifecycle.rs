@@ -1,5 +1,7 @@
 //! Drives the store the way the helper does, against a temporary root folder.
 
+#![allow(clippy::unwrap_used)]
+
 use flate2::{Compression, write::GzEncoder};
 use gravity_core::{App, Error, Release, digest::Digest, release::Format, store::Store};
 use std::{
