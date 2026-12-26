@@ -2,9 +2,9 @@
 
 This project follows [Semantic Versioning](https://semver.org).
 
-## 0.1.0 - 2026-12-26
+## 0.1.1 - 2026-12-26
 
-First release.
+First public release. Version 0.1.0 was tagged but never published.
 
 - Install, update, open and remove Antigravity, Antigravity IDE and Antigravity CLI.
 - Desktop window and `gravity-launcher` command.

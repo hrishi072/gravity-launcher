@@ -18,5 +18,5 @@
     <screenshot type="default"><image>https://hrishi072.github.io/gravity-launcher/window-light.png</image><caption>The three apps with their versions</caption></screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
-  <releases><release version="0.1.0" date="2026-12-26"/></releases>
+  <releases><release version="0.1.1" date="2026-12-26"/></releases>
 </component>
