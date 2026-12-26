@@ -7,6 +7,11 @@ The larger choices, with what was given up. Short versions are in [DECISIONS.md]
 - Cost: it contains only the desktop app and stopped at 1.23.2. The current version is 2.43.1.
 - Revisit if: it is updated again and gains the IDE and the CLI.
 
+## Antigravity packages on the openSUSE Build Service
+- Gain: zypper updates the apps with the system. Private users already publish the desktop app there, and one also the IDE (seen 2026-12-26).
+- Cost: we would redistribute Google's binaries. The packages found had no CLI and no ARM build, and two of three were behind Google's version.
+- Revisit if: Google allows redistribution or publishes there itself.
+
 ## Convert the packages into an RPM repository
 - Gain: zypper would handle updates.
 - Cost: hosting Google's binaries means redistributing them, and we have no permission for that. It also needs a signing key and a server.
