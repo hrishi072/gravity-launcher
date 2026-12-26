@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image
-        run: docker build -t build packaging
+        run: docker build -t build -f packaging/Containerfile packaging
       - name: Format, lint, test, metadata
         run: |
           docker run --rm -v "$PWD:/src" build sh -euc '
@@ -26,6 +26,7 @@ jobs:
             appstream-util validate-relax --nonet packaging/*.metainfo.xml'
   rpm:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { arch: x86_64, runner: ubuntu-24.04 }
@@ -34,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image
-        run: docker build -t build packaging
+        run: docker build -t build -f packaging/Containerfile packaging
       - name: Build RPM
         run: docker run --rm -v "$PWD:/src" build packaging/build-rpm.sh
       - name: Install it on a clean system
