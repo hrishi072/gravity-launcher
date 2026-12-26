@@ -1,0 +1,28 @@
+# Alternatives
+
+The larger choices, with what was given up. Short versions are in [DECISIONS.md](DECISIONS.md).
+
+## Convert the packages into an RPM repository
+- Gain: zypper would handle updates.
+- Cost: hosting Google's binaries means redistributing them, and we have no permission for that. It also needs a signing key and a server.
+- Revisit if: Google permits redistribution.
+
+## Use Google's Debian repository and convert with alien
+- Gain: Google signs that repository.
+- Cost: converted packages carry Debian dependencies and scripts, and only some of the apps are there.
+- Revisit if: the repository covers all three apps.
+
+## Repair the shell script
+- Gain: smallest change.
+- Cost: it still scrapes a web page, has no checksum to compare, needs Python and runs entirely as root.
+- Revisit if: never. The feeds are better in every respect.
+
+## Flatpak
+- Gain: sandboxing and one package for every distribution.
+- Cost: an IDE and a terminal agent need the host's compilers, shells and files. The sandbox would have to be opened so far that little is left of it.
+- Revisit if: Google publishes one.
+
+## Install per user, without root
+- Gain: no password, no helper, silent updates.
+- Cost: every user installs separately. The maintainer asked for a system-wide install.
+- Revisit if: users ask for it. `Store::under` already takes a root folder.

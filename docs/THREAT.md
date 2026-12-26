@@ -1,0 +1,24 @@
+# Threat model
+
+The valuable target is the helper, because it runs as root.
+
+| Actor | Worst realistic attempt | What stops it |
+|---|---|---|
+| Program running as the user | Call the helper with a malicious package | The helper gets the checksum from Google itself and compares its own copy |
+| Same | Swap the file during the install | Root copies first, then checks and unpacks the copy |
+| Same | Pass a link to a private file, a pipe or an odd app name | `O_NOFOLLOW`, regular files only, closed set of names. File content is never printed |
+| Same | Start installs without the user | polkit asks for the administrator password |
+| Network attacker | Change a feed or a package | HTTPS only, no redirects, checksum |
+| Someone who can alter a feed answer | Point to another server | Only two Google release locations are accepted |
+| Same | Replay an old feed to downgrade | A lower version is never offered as an update |
+| Malformed package | Escape its folder, plant setuid programs, fill the disk | Path and link checks, only the executable bit is kept, size and count limits |
+| Another installer | Lose or be overwritten by our files | We stop on files we did not create |
+| Compromised crate | Run code as root | Few direct dependencies, `Cargo.lock`, offline builds, GTK and clap are not linked into the helper |
+
+## Known gaps
+
+- Google does not sign releases. If Google's feed servers are compromised, we would install what they serve.
+- The feed and the package come from the same company over the same mechanism, so the checksum is not an independent proof.
+- polkit remembers the password for a few minutes. In that time another program in the session can trigger an install, but only of a genuine Google release. It can also remove an app or switch its version.
+- The RPM has no GPG signature. GitHub build attestations are available instead.
+- Installed apps run with the user's full rights. That is Google's software and outside this project.
