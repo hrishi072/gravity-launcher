@@ -2,6 +2,11 @@
 
 The larger choices, with what was given up. Short versions are in [DECISIONS.md](DECISIONS.md).
 
+## Google's own RPM repository
+- Gain: zypper handles everything, and no project like this is needed.
+- Cost: it contains only the desktop app and stopped at 1.23.2. The current version is 2.43.1.
+- Revisit if: it is updated again and gains the IDE and the CLI.
+
 ## Convert the packages into an RPM repository
 - Gain: zypper would handle updates.
 - Cost: hosting Google's binaries means redistributing them, and we have no permission for that. It also needs a signing key and a server.

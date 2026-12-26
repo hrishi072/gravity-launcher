@@ -6,11 +6,11 @@ One entry per decision, newest last. Rejected options are kept on purpose;
 ## D-001: Read Google's update feeds instead of the download page
 Date: 2026-12-26   Model: Claude Opus 5.6
 Context:   The existing shell installer scraped antigravity.google/download. The page moved to Astro and the script stopped finding any URL.
-Options:   1) scrape the page better  2) use the update feeds Google's own apps call  3) hardcode versions in our repo
+Options:   1) scrape the page better  2) use the update feeds Google's own apps call  3) hardcode versions in our repo  4) Google's own RPM repository
 Chosen:    2
-Why:       The feeds are small, structured and carry checksums. The page carries no checksum at all.
+Why:       The feeds are small, structured and carry checksums. The page carries no checksum at all. The RPM repository stopped at 1.23.2 in 2026 while the current version is 2.43.1, and it has no IDE or CLI.
 Trade-off: The feeds are undocumented, so Google may move them without notice.
-Revisit if: a feed disappears, or Google publishes an RPM repository.
+Revisit if: a feed disappears, or Google brings its RPM repository up to date for all three apps.
 
 ## D-002: Install the desktop app from the AppImage, not the tarball
 Date: 2026-12-26   Model: Claude Opus 5.6
@@ -34,7 +34,7 @@ Revisit if: a per-user install mode is requested.
 Date: 2026-12-26   Model: Claude Opus 5.6
 Context:   The unprivileged process downloads the package. Any program running as the user could swap that file.
 Options:   1) pass the checksum as an argument  2) helper downloads everything  3) helper asks Google for the checksum, then copies and checks the file
-Chosen:    3
+Chosen:    3. The file is passed as an open descriptor on standard input, so root opens no path the user chose
 Why:       With 1, whoever controls the file also controls the checksum. With 2, root handles hundreds of megabytes of network input and progress reporting gets harder.
 Trade-off: One extra small request per install.
 Revisit if: Google signs its releases.

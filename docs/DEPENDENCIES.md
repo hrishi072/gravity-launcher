@@ -10,7 +10,7 @@ Direct dependencies only. Exact versions are pinned in `Cargo.lock`.
 | data-encoding | Checksums arrive as hex and base64 | yes |
 | flate2, tar | IDE and CLI packages | yes |
 | backhand | The squashfs image inside the AppImage. Decompression uses the C libraries zstd and liblzma | yes |
-| rustix | `geteuid` and `O_NOFOLLOW` without unsafe code | yes |
+| rustix | `geteuid`, atomic swap and disk flush without unsafe code | yes |
 | thiserror | Error messages | yes |
 | clap | Command line parsing | no |
 | gtk4, libadwaita | The window. Maintained by the gtk-rs project | no |

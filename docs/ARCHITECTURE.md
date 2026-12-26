@@ -18,7 +18,7 @@
                                          |      /usr/local/{bin,share}
 ```
 
-The vertical line is the trust boundary. Nothing that crosses it is believed: the app name is parsed into a closed set, and the file is copied and checked.
+The vertical line is the trust boundary. Nothing that crosses it is believed: the app name is parsed into a closed set, and the file arrives already open, is copied and then checked.
 
 | Part | Owns |
 |---|---|

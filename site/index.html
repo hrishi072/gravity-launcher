@@ -81,7 +81,7 @@ footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--m
 <div class="wrap hero">
   <div>
     <h1>Antigravity on Tumbleweed, kept up to date</h1>
-    <p class="lead">Google has no RPM repository for its Antigravity apps. Gravity Launcher installs all three, updates them and can switch back when an update goes wrong.</p>
+    <p class="lead">Google's RPM repository is out of date and lacks the IDE and the CLI. Gravity Launcher installs the current version of all three apps, updates them and can switch back when an update goes wrong.</p>
     <div class="actions">
       <a class="button" href="#install">Install Gravity Launcher</a>
       <a href="https://github.com/hrishi072/gravity-launcher">View the source</a>
@@ -135,8 +135,8 @@ footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--m
   <h2>Questions</h2>
   <details><summary>Is this from Google?</summary><p>No. It is an independent project, not affiliated with or endorsed by Google. It contains no Google software. The apps come from Google's servers and Google's terms apply to them.</p></details>
   <details><summary>Can it update the apps by itself?</summary><p>Yes, if you turn on the daily timer: <code>sudo systemctl enable --now gravity-launcher-update.timer</code></p></details>
-  <details><summary>Does it work on other distributions?</summary><p>Only openSUSE Tumbleweed is tested. It should build on any distribution with GTK 4.14, libadwaita 1.5 and polkit.</p></details>
-  <details><summary>What if Google changes something?</summary><p>Updates stop with a clear message and your installed apps keep working. A daily check of the feeds tells us when that happens.</p></details>
+  <details><summary>Does it work on other distributions?</summary><p>Only openSUSE Tumbleweed is tested. It should build on any distribution with Rust 1.92, GTK 4.14, libadwaita 1.5 and polkit.</p></details>
+  <details><summary>What if Google changes something?</summary><p>Updates stop with a clear message and your installed apps keep working. An automatic check of the feeds tells us when that happens.</p></details>
   <details><summary>I used another install script before. Will this break it?</summary><p>No. If a file from another installer is in the way, Gravity Launcher stops and names the file.</p></details>
 </div></section>
 </main>

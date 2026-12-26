@@ -8,7 +8,7 @@
 
 ![Gravity Launcher window with the three Antigravity apps](site/window-light.png)
 
-Google has no RPM repository for Antigravity. Gravity Launcher fills that gap for all three apps:
+Google's RPM repository for Antigravity stopped at version 1.23.2 and never had the IDE or the CLI. Gravity Launcher installs the current version of all three apps:
 
 | App | Command |
 |---|---|
@@ -54,7 +54,7 @@ sudo systemctl enable --now gravity-launcher-update.timer
 
 1. It reads the update feeds that Google's own apps use. They list the newest version and its checksum.
 2. It downloads the package as your user.
-3. A small helper, started through polkit, asks Google for the checksum again, copies the package to a folder only root can write, and compares the two. A mismatch stops the install.
+3. A small helper, started through polkit, asks Google for the checksum again, copies the package to a folder only root can write, and compares the two. It also refuses a version older than the installed one. A mismatch stops the install.
 4. It unpacks into a new folder and switches one link. The version before stays on disk.
 
 | What | Where |
@@ -83,6 +83,8 @@ sudo zypper remove gravity-launcher
 ```
 
 ## Build
+
+Needs Rust 1.92 or newer. The container below has everything:
 
 ```sh
 podman build -t gravity-launcher-build packaging
