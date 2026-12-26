@@ -1,0 +1,7 @@
+# A clean system for tests/e2e.sh: only what the test itself needs, so missing
+# dependencies of our RPM show up.
+FROM registry.opensuse.org/opensuse/tumbleweed:latest
+RUN zypper --non-interactive --gpg-auto-import-keys refresh \
+ && zypper --non-interactive install --no-recommends \
+      polkit pkexec dbus-1-daemon util-linux procps findutils xorg-x11-server-Xvfb \
+ && zypper clean --all
