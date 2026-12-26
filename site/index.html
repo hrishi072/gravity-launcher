@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravity Launcher: Antigravity on openSUSE Tumbleweed</title>
+<meta name="description" content="Install and update Google Antigravity, Antigravity IDE and Antigravity CLI on openSUSE Tumbleweed. Free, open source and unofficial.">
+<link rel="canonical" href="https://hrishi072.github.io/gravity-launcher/">
+<meta property="og:title" content="Gravity Launcher">
+<meta property="og:description" content="Install and update Google Antigravity apps on openSUSE Tumbleweed.">
+<meta property="og:image" content="https://hrishi072.github.io/gravity-launcher/window-light.png">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #fbfaf4; --fg: #14213d; --muted: #55607a; --line: #dcd9c8; --panel: #f1eedf;
+  --accent: #ffb703; --on-accent: #14213d; --code-bg: #14213d; --code-fg: #f4f1de; --link: #1c4fa0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1629; --fg: #f4f1de; --muted: #a9b3c9; --line: #2a3757; --panel: #17223e;
+    --code-bg: #080d1a; --link: #ffc93c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.6 "Adwaita Sans", Inter, system-ui, sans-serif; }
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+a { color: var(--link); text-underline-offset: .2em; }
+a:focus-visible, button:focus-visible, summary:focus-visible, pre:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+header .wrap { display: flex; align-items: center; gap: .75rem; padding-top: 1.25rem; padding-bottom: 1.25rem; }
+header img { width: 2.25rem; height: 2.25rem; }
+header strong { margin-right: auto; }
+header nav { display: flex; gap: 1.25rem; }
+header nav a { color: inherit; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 3rem; align-items: center; padding-top: 3rem; padding-bottom: 4rem; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.3rem); line-height: 1.08; letter-spacing: -.025em; margin: 0 0 1rem; text-wrap: balance; }
+h2 { font-size: 1.7rem; line-height: 1.2; letter-spacing: -.015em; margin: 0 0 1rem; }
+h3 { font-size: 1.1rem; margin: 0 0 .25rem; }
+p { margin: 0 0 1rem; max-width: 62ch; }
+.lead { font-size: 1.2rem; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-top: 1.5rem; }
+.button { background: var(--accent); color: var(--on-accent); font-weight: 650; padding: .7rem 1.2rem; border-radius: .6rem; text-decoration: none; }
+.button:hover { filter: brightness(1.06); }
+.hero img { width: 100%; height: auto; display: block; border-radius: .9rem; box-shadow: 0 1.2rem 3rem rgb(8 13 26 / .28); }
+section { border-top: 1px solid var(--line); padding: 3.5rem 0; }
+.code { position: relative; margin: 0 0 1rem; }
+pre { margin: 0; background: var(--code-bg); color: var(--code-fg); padding: 1rem 5.5rem 1rem 1.1rem; border-radius: .7rem; overflow-x: auto; font: .92rem/1.65 "Adwaita Mono", "JetBrains Mono", ui-monospace, monospace; }
+code { font-family: "Adwaita Mono", "JetBrains Mono", ui-monospace, monospace; font-size: .92em; }
+.copy { position: absolute; top: .55rem; right: .55rem; font: inherit; font-size: .85rem; padding: .3rem .7rem; border-radius: .45rem; border: 1px solid #4a587d; background: #22305a; color: #f4f1de; cursor: pointer; }
+.apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem 2rem; margin: 0; padding: 0; list-style: none; }
+.apps p, .steps p { color: var(--muted); margin: 0; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 1.4rem; max-width: 46rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2.4rem 1fr; gap: 1rem; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); font-weight: 700; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; max-width: 50rem; }
+td { padding: .6rem 1.5rem .6rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:first-child { white-space: nowrap; }
+details { border-bottom: 1px solid var(--line); max-width: 50rem; }
+summary { cursor: pointer; font-weight: 600; padding: .9rem 0; }
+details p { color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--muted); font-size: .95rem; }
+@media (max-width: 52rem) {
+  .hero, .apps { grid-template-columns: 1fr; }
+  .hero { padding-top: 1.5rem; gap: 2rem; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="icon.svg" alt="">
+  <strong>Gravity Launcher</strong>
+  <nav><a href="#install">Install</a><a href="https://github.com/hrishi072/gravity-launcher">GitHub</a></nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <h1>Antigravity on Tumbleweed, kept up to date</h1>
+    <p class="lead">Google has no RPM repository for its Antigravity apps. Gravity Launcher installs all three, updates them and can switch back when an update goes wrong.</p>
+    <div class="actions">
+      <a class="button" href="#install">Install Gravity Launcher</a>
+      <a href="https://github.com/hrishi072/gravity-launcher">View the source</a>
+    </div>
+  </div>
+  <picture>
+    <source srcset="window-dark.png" media="(prefers-color-scheme: dark)">
+    <img src="window-light.png" width="620" height="420" alt="Gravity Launcher window listing Antigravity, Antigravity IDE and Antigravity CLI with their versions and buttons">
+  </picture>
+</div>
+
+<section id="install"><div class="wrap">
+  <h2>Install</h2>
+  <p>Run this in a terminal on openSUSE Tumbleweed. Then open Gravity Launcher from the app menu.</p>
+  <div class="code"><pre tabindex="0"><code>sudo zypper install --allow-unsigned-rpm https://github.com/hrishi072/gravity-launcher/releases/latest/download/gravity-launcher-x86_64.rpm</code></pre><button class="copy" type="button">Copy</button></div>
+  <p>On an ARM computer, replace <code>x86_64</code> with <code>aarch64</code>. The package has no GPG signature, so zypper needs that option. The <a href="https://github.com/hrishi072/gravity-launcher#install">readme</a> shows how to verify the file.</p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What it installs</h2>
+  <ul class="apps">
+    <li><h3>Antigravity</h3><p>The desktop app for running and supervising agents. Command: <code>antigravity</code></p></li>
+    <li><h3>Antigravity IDE</h3><p>The code editor with agents built in. Command: <code>antigravity-ide</code></p></li>
+    <li><h3>Antigravity CLI</h3><p>Agents in your terminal. Command: <code>agy</code></p></li>
+  </ul>
+</div></section>
+
+<section><div class="wrap">
+  <h2>How an update works</h2>
+  <ol class="steps">
+    <li><div><h3>Ask Google for the newest version</h3><p>It reads the same update feeds that Google's own apps use, including the checksum.</p></div></li>
+    <li><div><h3>Download without admin rights</h3><p>The package comes straight from Google to your computer.</p></div></li>
+    <li><div><h3>Check before installing</h3><p>After you enter your password, a small helper gets the checksum from Google itself and compares it. If it differs, nothing is installed.</p></div></li>
+    <li><div><h3>Switch, and keep the version before</h3><p>The new version goes into its own folder. One step brings the earlier one back.</p></div></li>
+  </ol>
+</div></section>
+
+<section><div class="wrap">
+  <h2>In the terminal</h2>
+  <div class="table"><table>
+    <tr><td><code>gravity-launcher status</code></td><td>Show installed and available versions</td></tr>
+    <tr><td><code>gravity-launcher install ide</code></td><td>Install an app: <code>desktop</code>, <code>ide</code> or <code>cli</code></td></tr>
+    <tr><td><code>gravity-launcher update</code></td><td>Update everything that is installed</td></tr>
+    <tr><td><code>gravity-launcher rollback ide</code></td><td>Go back to the version before</td></tr>
+    <tr><td><code>gravity-launcher uninstall cli</code></td><td>Remove an app and keep your settings</td></tr>
+    <tr><td><code>gravity-launcher doctor</code></td><td>Look for problems</td></tr>
+  </table></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Is this from Google?</summary><p>No. It is an independent project, not affiliated with or endorsed by Google. It contains no Google software. The apps come from Google's servers and Google's terms apply to them.</p></details>
+  <details><summary>Can it update the apps by itself?</summary><p>Yes, if you turn on the daily timer: <code>sudo systemctl enable --now gravity-launcher-update.timer</code></p></details>
+  <details><summary>Does it work on other distributions?</summary><p>Only openSUSE Tumbleweed is tested. It should build on any distribution with GTK 4.14, libadwaita 1.5 and polkit.</p></details>
+  <details><summary>What if Google changes something?</summary><p>Updates stop with a clear message and your installed apps keep working. A daily check of the feeds tells us when that happens.</p></details>
+  <details><summary>I used another install script before. Will this break it?</summary><p>No. If a file from another installer is in the way, Gravity Launcher stops and names the file.</p></details>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>Free software under <a href="https://github.com/hrishi072/gravity-launcher/blob/main/LICENSE">GPL-3.0-or-later</a>. <a href="https://github.com/hrishi072/gravity-launcher/issues">Report a problem</a>. <a href="https://github.com/hrishi072/gravity-launcher/blob/main/docs/THREAT.md">Security model</a>.</p>
+  <p>Antigravity is a trademark of Google LLC. This site uses no cookies and no tracking.</p>
+</div></footer>
+<script>
+for (const button of document.querySelectorAll(".copy")) {
+  button.addEventListener("click", async () => {
+    const text = button.parentElement.querySelector("code").textContent;
+    try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; }
+    catch { getSelection().selectAllChildren(button.parentElement.querySelector("code")); button.textContent = "Press Ctrl+C"; }
+    setTimeout(() => { button.textContent = "Copy"; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
