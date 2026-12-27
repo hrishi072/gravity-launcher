@@ -26,6 +26,7 @@ use std::{
     os::unix::fs::{OpenOptionsExt, PermissionsExt, symlink},
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    time::SystemTime,
 };
 
 /// Present in every text file we create outside /opt. A file without it is
@@ -293,6 +294,12 @@ impl Store {
 
     fn refresh_menus(&self) {
         run_quietly("/usr/bin/update-desktop-database", &["-q".as_ref(), self.share.join("applications").as_os_str()]);
+        // GNOME looks for new icons only when the time of the theme folder
+        // changes. A new file deeper inside does not change it, so the icon of
+        // the second app would stay missing until the next login.
+        if let Ok(theme) = File::open(self.share.join("icons/hicolor")) {
+            let _ = theme.set_modified(SystemTime::now());
+        }
     }
 
     /// File names match the app ids the programs report to the desktop. If they

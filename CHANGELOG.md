@@ -2,6 +2,10 @@
 
 This project follows [Semantic Versioning](https://semver.org).
 
+## 0.1.2 - 2026-12-28
+
+- Fixed: on GNOME, the icon of the second installed app was missing until the next login.
+
 ## 0.1.1 - 2026-12-26
 
 First public release. Version 0.1.0 was tagged but never published.

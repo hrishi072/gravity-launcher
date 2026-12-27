@@ -257,3 +257,23 @@ fn a_failure_while_switching_restores_the_earlier_version() {
     assert_eq!(f.installed_id(App::Ide).as_deref(), Some("1.0.0-1"));
     assert_eq!(run(&f.path("usr/local/bin/antigravity-ide")), "ide\n");
 }
+
+#[test]
+fn desktops_are_told_about_icon_changes() {
+    let f = Fixture::new();
+    let install = |id| f.install(App::Ide, id, ide_tar().into_inner().unwrap()).unwrap();
+    install("1.0.0-1");
+    // GNOME looks for new icons only when the time of this folder changes, and
+    // a file deeper inside does not change it.
+    let theme = f.path("usr/local/share/icons/hicolor");
+    let old = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1);
+    let make_old = || fs::File::open(&theme).unwrap().set_modified(old).unwrap();
+    let modified = || fs::metadata(&theme).unwrap().modified().unwrap();
+
+    make_old();
+    install("2.0.0-2");
+    assert!(modified() > old, "after an install");
+    make_old();
+    f.store.uninstall(App::Ide).unwrap();
+    assert!(modified() > old, "after a removal");
+}
